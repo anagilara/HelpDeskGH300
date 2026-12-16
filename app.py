@@ -87,17 +87,27 @@ def ticket_vencido(ticket):
 def validar_ticket(form):
     errores = []
 
+    titulo = form.get("titulo", "").strip()
     descripcion = form.get("descripcion", "").strip()
     solicitante = form.get("solicitante", "").strip()
     area = form.get("area", "").strip()
+    canal = form.get("canal", "").strip()
     prioridad = form.get("prioridad", "").strip()
 
+    if not titulo:
+        errores.append("El campo título es obligatorio.")
+    elif len(titulo) < 5 or len(titulo) > 100:
+        errores.append("El título debe tener entre 5 y 100 caracteres.")
     if not descripcion:
         errores.append("El campo descripción es obligatorio.")
     if not solicitante:
         errores.append("El campo solicitante es obligatorio.")
     if not area:
         errores.append("El campo área es obligatorio.")
+    if not canal:
+        errores.append("El campo canal es obligatorio.")
+    elif canal not in CANALES:
+        errores.append("Selecciona un canal válido.")
     if not prioridad:
         errores.append("El campo prioridad es obligatorio.")
 
@@ -278,8 +288,6 @@ def nuevo_ticket():
         fecha_creacion = request.form.get("fecha_creacion", "")
         errores = validar_ticket(request.form)
 
-        if canal not in CANALES:
-            errores.append("Selecciona un canal válido.")
         if estado not in ESTADOS:
             errores.append("Selecciona un estado válido.")
         if not fecha_creacion:
