@@ -1,5 +1,6 @@
 from flask import Flask, flash, redirect, render_template, request, url_for
 from datetime import date, datetime, timedelta
+import re
 
 from db import get_db, init_db
 
@@ -16,6 +17,7 @@ SLA_HORAS = {
     "Media": 24,
     "Baja": 72,
 }
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def calcular_fecha_limite(fecha_creacion, prioridad):
@@ -39,6 +41,32 @@ def ticket_vencido(ticket):
         except (TypeError, ValueError):
             return False
     return datetime.now() > fecha_limite
+
+
+def validar_ticket(form):
+    errores = []
+
+    descripcion = form.get("descripcion", "").strip()
+    solicitante = form.get("solicitante", "").strip()
+    area = form.get("area", "").strip()
+    prioridad = form.get("prioridad", "").strip()
+
+    if not descripcion:
+        errores.append("El campo descripción es obligatorio.")
+    if not solicitante:
+        errores.append("El campo solicitante es obligatorio.")
+    if not area:
+        errores.append("El campo área es obligatorio.")
+    if not prioridad:
+        errores.append("El campo prioridad es obligatorio.")
+
+    if prioridad and prioridad not in PRIORIDADES:
+        errores.append("Selecciona una prioridad válida.")
+
+    if solicitante and not EMAIL_RE.match(solicitante):
+        errores.append("El solicitante debe ser un correo válido.")
+
+    return errores
 
 
 @app.before_request
@@ -161,11 +189,18 @@ def nuevo_ticket():
         estado = request.form.get("estado", "Abierto")
         asignado_a = request.form.get("asignado_a", "").strip()
         fecha_creacion = request.form.get("fecha_creacion", "")
+        errores = validar_ticket(request.form)
 
-        if not all([titulo, descripcion, solicitante, area, fecha_creacion]):
-            flash("Completa todos los campos obligatorios.", "error")
-        elif canal not in CANALES or prioridad not in PRIORIDADES or estado not in ESTADOS:
-            flash("Selecciona valores válidos en los campos de lista.", "error")
+        if canal not in CANALES:
+            errores.append("Selecciona un canal válido.")
+        if estado not in ESTADOS:
+            errores.append("Selecciona un estado válido.")
+        if not fecha_creacion:
+            errores.append("El campo fecha de creación es obligatorio.")
+
+        if errores:
+            for error in errores:
+                flash(error, "error")
         else:
             try:
                 fecha_limite = calcular_fecha_limite(fecha_creacion, prioridad)
