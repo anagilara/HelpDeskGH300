@@ -1,5 +1,7 @@
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, Response, flash, redirect, render_template, request, url_for
+import csv
 from datetime import date, datetime, timedelta
+import io
 import re
 
 from db import generar_numero_ticket, get_db, init_db
@@ -105,25 +107,24 @@ def ensure_database():
     init_db()
 
 
-@app.route("/")
-def lista():
-    estado = request.args.get("estado", "")
-    prioridad = request.args.get("prioridad", "")
+def obtener_tickets_filtrados(args):
+    estado = args.get("estado", "")
+    prioridad = args.get("prioridad", "")
     fecha_inicio = (
-        request.args.get("fecha_inicio")
-        or request.args.get("fecha_desde")
-        or request.args.get("fecha_desde_creacion")
+        args.get("fecha_inicio")
+        or args.get("fecha_desde")
+        or args.get("fecha_desde_creacion")
         or ""
     )
     fecha_fin = (
-        request.args.get("fecha_fin")
-        or request.args.get("fecha_hasta")
-        or request.args.get("fecha_hasta_creacion")
+        args.get("fecha_fin")
+        or args.get("fecha_hasta")
+        or args.get("fecha_hasta_creacion")
         or ""
     )
-    fecha_exacta = request.args.get("fecha", "")
-    fecha_limite_desde = request.args.get("fecha_limite_desde", "")
-    fecha_limite_hasta = request.args.get("fecha_limite_hasta", "")
+    fecha_exacta = args.get("fecha", "")
+    fecha_limite_desde = args.get("fecha_limite_desde", "")
+    fecha_limite_hasta = args.get("fecha_limite_hasta", "")
 
     query = "SELECT * FROM tickets WHERE 1 = 1"
     parameters = []
@@ -184,6 +185,22 @@ def lista():
 
     with get_db() as connection:
         tickets = connection.execute(query, parameters).fetchall()
+
+    filtros = {
+        "estado": estado,
+        "prioridad": prioridad,
+        "fecha_inicio": fecha_inicio,
+        "fecha_fin": fecha_fin,
+        "fecha_exacta": fecha_exacta,
+    }
+    return tickets, filtros
+
+
+@app.route("/")
+def lista():
+    tickets, filtros = obtener_tickets_filtrados(request.args)
+
+    with get_db() as connection:
         contador_filas = connection.execute(
             "SELECT estado, COUNT(*) AS cantidad FROM tickets GROUP BY estado"
         ).fetchall()
@@ -200,12 +217,43 @@ def lista():
         prioridades=PRIORIDADES,
         contadores_estado=contadores_estado,
         vencido_ids=vencido_ids,
-        estado_seleccionado=estado,
-        prioridad_seleccionada=prioridad,
-        fecha_inicio=fecha_inicio,
-        fecha_fin=fecha_fin,
-        fecha_seleccionada=fecha_exacta,
+        estado_seleccionado=filtros["estado"],
+        prioridad_seleccionada=filtros["prioridad"],
+        fecha_inicio=filtros["fecha_inicio"],
+        fecha_fin=filtros["fecha_fin"],
+        fecha_seleccionada=filtros["fecha_exacta"],
+        export_url=url_for(
+            "exportar_tickets_csv", **request.args.to_dict(flat=True)
+        ),
     )
+
+
+@app.route("/tickets/exportar.csv")
+def exportar_tickets_csv():
+    tickets, _ = obtener_tickets_filtrados(request.args)
+    salida = io.StringIO(newline="")
+    escritor = csv.writer(salida)
+    escritor.writerow(
+        ["Ticket", "Título", "Solicitante", "Prioridad", "Estado", "Fecha límite", "Vencido"]
+    )
+    for ticket in tickets:
+        escritor.writerow(
+            [
+                ticket["numero_ticket"] or f"#{ticket['id']}",
+                ticket["titulo"],
+                ticket["solicitante"],
+                ticket["prioridad"],
+                ticket["estado"],
+                ticket["fecha_limite"],
+                "Sí" if ticket_vencido(ticket) else "No",
+            ]
+        )
+
+    respuesta = Response(salida.getvalue(), content_type="text/csv; charset=utf-8")
+    respuesta.headers["Content-Disposition"] = (
+        'attachment; filename="tickets_filtrados.csv"'
+    )
+    return respuesta
 
 
 @app.route("/tickets/nuevo", methods=["GET", "POST"])
