@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Detalle del ticket - HelpDesk{% endblock %}
+{% block content %}
+{% if ticket %}
+<div class="encabezado">
+    <div>
+        <p style="margin: 0 0 6px;">Ticket #{{ ticket.id }}</p>
+        <h1>{{ ticket.titulo }}</h1>
+    </div>
+    <a class="boton boton-secundario" href="{{ url_for('lista') }}">Volver a la lista</a>
+</div>
+
+<div class="tarjeta" style="padding: 20px; margin-bottom: 16px;">
+    <h2 style="margin-top: 0;">Descripción</h2>
+    <p>{{ ticket.descripcion }}</p>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px;">
+    <div class="tarjeta" style="padding: 20px;">
+        <h2 style="margin-top: 0;">Información</h2>
+        <dl style="display: grid; grid-template-columns: 160px 1fr; gap: 10px;">
+            <dt><strong>Solicitante</strong></dt><dd style="margin: 0;">{{ ticket.solicitante }}</dd>
+            <dt><strong>Área</strong></dt><dd style="margin: 0;">{{ ticket.area }}</dd>
+            <dt><strong>Canal</strong></dt><dd style="margin: 0;">{{ ticket.canal }}</dd>
+            <dt><strong>Prioridad</strong></dt><dd style="margin: 0;"><span class="etiqueta {{ ticket.prioridad|lower }}">{{ ticket.prioridad }}</span></dd>
+            <dt><strong>Asignado a</strong></dt><dd style="margin: 0;">{{ ticket.asignado_a or "Sin asignar" }}</dd>
+            <dt><strong>Creación</strong></dt><dd style="margin: 0;">{{ ticket.fecha_creacion }}</dd>
+            <dt><strong>Fecha límite</strong></dt><dd style="margin: 0;">{{ ticket.fecha_limite }}</dd>
+        </dl>
+    </div>
+    <div class="tarjeta" style="padding: 20px;">
+        <h2 style="margin-top: 0;">Estado</h2>
+        <p>Estado actual: <strong>{{ ticket.estado }}</strong></p>
+        <form method="post" action="{{ url_for('cambiar_estado', ticket_id=ticket.id) }}">
+            <label for="estado">Cambiar estado</label>
+            <select id="estado" name="estado">
+                {% for opcion in estados %}
+                <option value="{{ opcion }}" {% if opcion == ticket.estado %}selected{% endif %}>{{ opcion }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" style="margin-top: 12px;">Actualizar</button>
+        </form>
+    </div>
+</div>
+<style>
+    @media (max-width: 720px) {
+        main div[style*="grid-template-columns: 2fr 1fr"] { grid-template-columns: 1fr !important; }
+    }
+</style>
+{% else %}
+<div class="tarjeta" style="padding: 20px;">
+    <h1>Ticket no encontrado</h1>
+    <a class="boton" href="{{ url_for('lista') }}">Volver</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}HelpDesk{% endblock %}</title>
+    <style>
+        :root {
+            --azul: #004b87;
+            --azul-claro: #eaf3f8;
+            --amarillo: #fbd000;
+            --texto: #243746;
+            --borde: #d8e2e8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            color: var(--texto);
+            background: #f4f7f9;
+        }
+        header {
+            background: var(--azul);
+            color: white;
+            border-bottom: 5px solid var(--amarillo);
+        }
+        .header-inner, main {
+            width: min(1100px, calc(100% - 32px));
+            margin: 0 auto;
+        }
+        .header-inner {
+            min-height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .brand {
+            color: white;
+            text-decoration: none;
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .brand span { color: var(--amarillo); }
+        main { padding: 28px 0 50px; }
+        .boton, button {
+            border: 0;
+            border-radius: 5px;
+            background: var(--azul);
+            color: white;
+            padding: 10px 14px;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .boton-secundario {
+            background: white;
+            color: var(--azul);
+            border: 1px solid var(--azul);
+        }
+        .flash {
+            padding: 12px 15px;
+            border-radius: 5px;
+            margin-bottom: 16px;
+        }
+        .flash.success { background: #dff2e4; color: #1d6931; }
+        .flash.error { background: #fde2e2; color: #963232; }
+        .tarjeta {
+            background: white;
+            border: 1px solid var(--borde);
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(36, 55, 70, 0.06);
+        }
+        .encabezado {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        h1 { margin: 0; font-size: 26px; }
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #bdcbd4;
+            border-radius: 5px;
+            font: inherit;
+        }
+        textarea { min-height: 110px; resize: vertical; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid var(--borde);
+            text-align: left;
+        }
+        th { background: var(--azul-claro); }
+        .etiqueta {
+            display: inline-block;
+            padding: 5px 8px;
+            border-radius: 12px;
+            background: #edf1f4;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .critica, .crítica { background: #f8d7da; color: #842029; }
+        .alta { background: #ffe8cc; color: #8a4b08; }
+        .media { background: #fff3c4; color: #725800; }
+        .baja { background: #d9edf7; color: #245b77; }
+        @media (max-width: 720px) {
+            .encabezado { align-items: flex-start; flex-direction: column; }
+            .tabla-contenedor { overflow-x: auto; }
+            table { min-width: 760px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <a class="brand" href="{{ url_for('lista') }}">Help<span>Desk</span></a>
+            <a class="boton" href="{{ url_for('nuevo_ticket') }}">Nuevo ticket</a>
+        </div>
+    </header>
+    <main>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

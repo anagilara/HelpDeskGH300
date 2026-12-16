@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Tickets - HelpDesk{% endblock %}
+{% block content %}
+<div class="encabezado">
+    <div>
+        <h1>Tickets de soporte</h1>
+        <p>{{ tickets|length }} resultado(s)</p>
+    </div>
+</div>
+
+<div class="contadores-estado" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px;">
+    {% for estado in estados %}
+    <div class="tarjeta" style="padding: 14px;">
+        <strong>{{ estado }}</strong>
+        <div style="font-size: 24px; color: var(--azul);">{{ contadores_estado[estado] }}</div>
+    </div>
+    {% endfor %}
+</div>
+
+<form class="tarjeta filtros-tickets" method="get" style="padding: 16px; margin-bottom: 16px; display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 12px; align-items: end;">
+    <div>
+        <label for="estado">Estado</label>
+        <select id="estado" name="estado">
+            <option value="">Todos</option>
+            {% for opcion in estados %}
+            <option value="{{ opcion }}" {% if opcion == estado_seleccionado %}selected{% endif %}>{{ opcion }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="prioridad">Prioridad</label>
+        <select id="prioridad" name="prioridad">
+            <option value="">Todas</option>
+            {% for opcion in prioridades %}
+            <option value="{{ opcion }}" {% if opcion == prioridad_seleccionada %}selected{% endif %}>{{ opcion }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="fecha_inicio">Fecha desde</label>
+        <input id="fecha_inicio" name="fecha_inicio" type="date" value="{{ fecha_inicio }}">
+    </div>
+    <div>
+        <label for="fecha_fin">Fecha hasta</label>
+        <input id="fecha_fin" name="fecha_fin" type="date" value="{{ fecha_fin }}">
+    </div>
+    <button type="submit">Filtrar</button>
+</form>
+
+<div class="tarjeta tabla-contenedor">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Título</th>
+                <th>Solicitante</th>
+                <th>Prioridad</th>
+                <th>Estado</th>
+                <th>Fecha límite</th>
+                <th>Vencido</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ticket in tickets %}
+            <tr>
+                <td>#{{ ticket.id }}</td>
+                <td><a href="{{ url_for('detalle_ticket', ticket_id=ticket.id) }}">{{ ticket.titulo }}</a></td>
+                <td>{{ ticket.solicitante }}</td>
+                <td><span class="etiqueta {{ ticket.prioridad|lower }}">{{ ticket.prioridad }}</span></td>
+                <td>{{ ticket.estado }}</td>
+                <td>{{ ticket.fecha_limite }}</td>
+                <td{% if ticket.id in vencido_ids %} style="background: #fde2e2;"{% endif %}>
+                    {% if ticket.id in vencido_ids %}
+                    <span style="color: #b42318; font-weight: 700;">Sí</span>
+                    {% else %}
+                    <span>No</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7">No hay tickets que coincidan con los filtros.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<style>
+    @media (max-width: 720px) {
+        form.filtros-tickets { grid-template-columns: 1fr !important; }
+        .contadores-estado { grid-template-columns: 1fr 1fr !important; }
+    }
+</style>
+{% endblock %}
