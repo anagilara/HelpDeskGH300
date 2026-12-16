@@ -2,7 +2,6 @@ from flask import Flask, Response, flash, redirect, render_template, request, ur
 import csv
 from datetime import date, datetime, timedelta
 import io
-import re
 
 from db import generar_numero_ticket, get_db, init_db
 
@@ -19,7 +18,16 @@ SLA_HORAS = {
     "Media": 24,
     "Baja": 72,
 }
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def validar_email(correo):
+    partes = correo.split("@")
+    if len(partes) != 2 or any(caracter.isspace() for caracter in correo):
+        return False
+    local, dominio = partes
+    etiquetas_dominio = dominio.split(".")
+    return bool(local and len(etiquetas_dominio) >= 2 and all(etiquetas_dominio))
+
 
 def validar_fecha(fecha):
     try:
@@ -96,7 +104,7 @@ def validar_ticket(form):
     if prioridad and prioridad not in PRIORIDADES:
         errores.append("Selecciona una prioridad válida.")
 
-    if solicitante and not EMAIL_RE.match(solicitante):
+    if solicitante and not validar_email(solicitante):
         errores.append("El solicitante debe ser un correo válido.")
 
     return errores
