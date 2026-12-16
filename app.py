@@ -2,7 +2,7 @@ from flask import Flask, flash, redirect, render_template, request, url_for
 from datetime import date, datetime, timedelta
 import re
 
-from db import get_db, init_db
+from db import generar_numero_ticket, get_db, init_db
 
 
 app = Flask(__name__)
@@ -19,6 +19,37 @@ SLA_HORAS = {
 }
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+def validar_fecha(fecha):
+    try:
+        date.fromisoformat(fecha)
+        return True
+    except ValueError:
+        return False
+
+def calcular_horas_restantes(fecha_limite):
+    try:
+        limite = datetime.fromisoformat(fecha_limite)
+    except ValueError:
+        limite = datetime.combine(date.fromisoformat(fecha_limite), datetime.min.time())
+    ahora = datetime.now()
+    diferencia = limite - ahora
+    return max(diferencia.total_seconds() / 3600, 0)
+
+# Función que calcula el tiempo promedio de resolución por área en horas
+def calcular_tiempo_promedio_resolucion_por_area(tickets):
+    tiempos_por_area = {}
+    for ticket in tickets:
+        if ticket["estado"] not in ("Resuelto", "Cerrado"):
+            continue
+        area = ticket["area"]
+        fecha_creacion = datetime.fromisoformat(ticket["fecha_creacion"])
+        fecha_resolucion = datetime.fromisoformat(ticket["fecha_resolucion"])
+        horas = (fecha_resolucion - fecha_creacion).total_seconds() / 3600
+        if area not in tiempos_por_area:
+            tiempos_por_area[area] = []
+        tiempos_por_area[area].append(horas)
+    promedio_por_area = {area: sum(horas) / len(horas) for area, horas in tiempos_por_area.items()}
+    return promedio_por_area
 
 def calcular_fecha_limite(fecha_creacion, prioridad):
     try:
@@ -210,12 +241,13 @@ def nuevo_ticket():
                 fecha_limite = None
             if fecha_limite is not None:
                 with get_db() as connection:
+                    numero_ticket = generar_numero_ticket(connection, area)
                     cursor = connection.execute(
                         """
                         INSERT INTO tickets
                         (titulo, descripcion, solicitante, area, canal, prioridad,
-                         estado, asignado_a, fecha_creacion, fecha_limite)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                         estado, asignado_a, fecha_creacion, fecha_limite, numero_ticket)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             titulo,
@@ -228,6 +260,7 @@ def nuevo_ticket():
                             asignado_a or None,
                             fecha_creacion,
                             fecha_limite,
+                            numero_ticket,
                         ),
                     )
                     ticket_id = cursor.lastrowid

@@ -4,7 +4,7 @@
 {% if ticket %}
 <div class="encabezado">
     <div>
-        <p style="margin: 0 0 6px;">Ticket #{{ ticket.id }}</p>
+        <p style="margin: 0 0 6px;">Ticket {{ ticket.numero_ticket or ('#' ~ ticket.id) }}</p>
         <h1>{{ ticket.titulo }}</h1>
     </div>
     <a class="boton boton-secundario" href="{{ url_for('lista') }}">Volver a la lista</a>

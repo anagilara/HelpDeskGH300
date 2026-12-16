@@ -1,7 +1,7 @@
 from datetime import datetime, date, timedelta
 from random import Random
 
-from db import init_db, get_db
+from db import generar_numero_ticket, get_db, init_db
 
 
 random = Random(300)
@@ -70,8 +70,8 @@ def seed():
                 """
                 INSERT INTO tickets
                 (titulo, descripcion, solicitante, area, canal, prioridad,
-                 estado, asignado_a, fecha_creacion, fecha_limite)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 estado, asignado_a, fecha_creacion, fecha_limite, numero_ticket)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     titulo,
@@ -85,6 +85,7 @@ def seed():
                     agentes[index % len(agentes)],
                     creacion.isoformat(timespec="minutes"),
                     limite.isoformat(timespec="minutes"),
+                    generar_numero_ticket(connection, areas[index % len(areas)]),
                 ),
             )
     print("Se insertaron 50 tickets ficticios.")

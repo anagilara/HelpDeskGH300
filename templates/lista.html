@@ -51,7 +51,7 @@
     <table>
         <thead>
             <tr>
-                <th>ID</th>
+                <th>Ticket</th>
                 <th>Título</th>
                 <th>Solicitante</th>
                 <th>Prioridad</th>
@@ -63,7 +63,7 @@
         <tbody>
             {% for ticket in tickets %}
             <tr>
-                <td>#{{ ticket.id }}</td>
+                <td>{{ ticket.numero_ticket or ('#' ~ ticket.id) }}</td>
                 <td><a href="{{ url_for('detalle_ticket', ticket_id=ticket.id) }}">{{ ticket.titulo }}</a></td>
                 <td>{{ ticket.solicitante }}</td>
                 <td><span class="etiqueta {{ ticket.prioridad|lower }}">{{ ticket.prioridad }}</span></td>

@@ -2,6 +2,11 @@
 
 Aplicación Flask para administrar tickets ficticios de soporte interno.
 
+Los tickets nuevos generan automáticamente un número legible con prefijo por área, por ejemplo:
+- Tecnología → `TEC-0001`
+- Canales Digitales → `CDG-0001`
+- Operaciones → `OPE-0001`
+
 ## Ejecutar
 
 ```bash
