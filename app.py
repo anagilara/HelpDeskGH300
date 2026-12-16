@@ -91,7 +91,7 @@ def validar_ticket(form):
     descripcion = form.get("descripcion", "").strip()
     solicitante = form.get("solicitante", "").strip()
     area = form.get("area", "").strip()
-    canal = form.get("canal", "").strip()
+    canal = form.get("canal", "")
     prioridad = form.get("prioridad", "").strip()
 
     if not titulo:
@@ -104,7 +104,7 @@ def validar_ticket(form):
         errores.append("El campo solicitante es obligatorio.")
     if not area:
         errores.append("El campo área es obligatorio.")
-    if not canal:
+    if not canal.strip():
         errores.append("El campo canal es obligatorio.")
     elif canal not in CANALES:
         errores.append("Selecciona un canal válido.")
